@@ -1244,311 +1244,31 @@ html.is-resetting *::after {
 }
 
 /* ============================================================
-   SNAKE — THỬ THÁCH CUỐI (minigame bắt buộc)
+   HEART — THỬ THÁCH CUỐI (bắt buộc để mở màn kết thúc)
    Đồng bộ pastel cao cấp: kem sáng, bo góc mềm, hoa lá vector.
    Không lưới hiển thị, không emoji, không pixel art.
    ============================================================ */
-.snake-defs {
+.heart-defs {
   position: absolute;
   width: 0;
   height: 0;
   overflow: hidden;
 }
 
-.screen-snake { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
+/* ============================================================
+   MÀN ĐẾM NGƯỢC CUỐI — trái tim animation + đếm ngược 3s
+   ============================================================ */
+.screen-heart { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
+.screen-heart-intro { padding-top: calc(env(safe-area-inset-top, 0px) + 60px); }
 
-.snake-root {
-  margin: auto;
-  width: 100%;
-  max-width: min(clamp(300px, 88vw, 430px), calc((100dvh - 236px) * 0.8));
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: center;
-}
-
-/* --- HUD: tiêu đề + 5 tim tiến trình --- */
-.snake-hud {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-}
-.snake-hud-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 4.4vw, 1.3rem);
-  color: var(--c-cocoa);
-  margin: 0;
-  letter-spacing: 0.01em;
-}
-.snake-hearts {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  min-height: 34px;
-}
-.heart-slot {
-  width: clamp(24px, 7vw, 30px);
-  height: auto;
-  overflow: visible;
-  transition: transform 0.25s ease;
-}
-.heart-slot path {
-  fill: rgba(85, 70, 63, 0.10);
-  stroke: rgba(85, 70, 63, 0.38);
-  stroke-width: 1.5;
-  transition: fill 0.25s ease, stroke 0.25s ease;
-}
-.heart-slot.is-filled path {
-  fill: url(#snakeWinHeart);
-  stroke: #D97385;
-}
-.heart-slot.is-filled {
-  animation: heartPop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  filter: drop-shadow(0 3px 7px rgba(217, 115, 133, 0.38));
-}
-@keyframes heartPop {
-  0% { transform: scale(0.35) rotate(-8deg); }
-  62% { transform: scale(1.28) rotate(3deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-.snake-count {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--c-cocoa-soft);
-  background: var(--glass-bg);
-  backdrop-filter: var(--blur-glass);
-  -webkit-backdrop-filter: var(--blur-glass);
-  border: 1px solid rgba(85, 70, 63, 0.14);
-  border-radius: 999px;
-  padding: 3px 13px;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* --- Bàn chơi: hình chữ nhật bo góc, nền kem sáng, không lưới --- */
-.snake-board {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  border-radius: 26px;
-  background:
-    radial-gradient(rgba(233, 184, 169, 0.10) 1.6px, transparent 1.7px) 0 0 / 34px 34px,
-    radial-gradient(120% 90% at 50% 0%, #FFFBF4 62%, #F9EFE0 100%);
-  border: 1px solid rgba(85, 70, 63, 0.16);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-  touch-action: none;           /* vuốt trong khu vực game không cuộn trang */
-  -webkit-user-select: none;
-  user-select: none;
-}
-#snake-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: none;
-  outline: none;
-  z-index: 1;
-}
-
-/* --- Cần vuốt nổi: hiện đúng chỗ ngón tay chạm, mặc định. Không chặn canvas --- */
-.snake-joystick {
-  position: absolute;
-  left: 0; top: 0;
-  width: 92px; height: 92px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 5;
-}
-.snake-joystick[hidden] { display: none; }
-.snake-joystick-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(216, 169, 176, 0.55);
-  background: radial-gradient(circle, rgba(255, 251, 244, 0.55) 0%, rgba(233, 184, 169, 0.16) 70%, transparent 72%);
-  box-shadow: 0 0 0 6px rgba(255, 251, 244, 0.18);
-}
-.snake-joystick-knob {
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 42px; height: 42px;
-  margin: -21px 0 0 -21px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFF9EF, #EFC9B6 70%, #DCA995);
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 4px 14px -4px rgba(85, 70, 63, 0.45);
-  transition: transform 0.06s linear;
-}
-
-/* --- Bộ chọn cách điều khiển (cần vuốt / 4 nút) --- */
-.snake-controls-picker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-.snake-controls-label {
-  font-size: 0.82rem;
-  color: var(--c-cocoa-soft);
-  margin-right: 2px;
-}
-.snake-controls-opt {
-  font: inherit;
-  font-size: 0.82rem;
-  line-height: 1;
-  padding: 8px 14px;
-  min-height: 36px;
-  color: var(--c-cocoa-soft);
-  background: var(--glass-bg);
-  border: 1px solid rgba(85, 70, 63, 0.16);
-  border-radius: 999px;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.snake-controls-opt[aria-pressed="true"] {
-  color: #6B443C;
-  background: rgba(242, 212, 155, 0.55);
-  border-color: rgba(216, 169, 176, 0.7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-.snake-controls-opt:focus-visible { outline: 3px solid #E4C083; outline-offset: 2px; }
-
-/* --- D-pad ảo: chỉ hiện khi người dùng CHỌN chế độ 4 nút --- */
-.snake-dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 50px);
-  grid-template-rows: repeat(2, 50px);
-  gap: 6px;
-  justify-content: center;
-  margin-top: 12px;
-}
-.snake-dpad-btn {
-  width: 50px;
-  height: 50px;
-  display: grid;
-  place-items: center;
-  font-size: 1.1rem;
-  color: var(--c-cocoa-soft);
-  background: var(--glass-bg);
-  border: 1px solid rgba(85, 70, 63, 0.18);
-  border-radius: 14px;
-  box-shadow: 0 4px 10px -6px rgba(85, 70, 63, 0.35);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
-  transition: transform 0.12s ease, background 0.12s ease;
-}
-.snake-dpad-btn:active { transform: scale(0.93); background: rgba(242, 212, 155, 0.45); }
-.snake-dpad-btn:focus-visible { outline: 3px solid #E4C083; outline-offset: 2px; }
-.snake-dpad-up { grid-column: 2; grid-row: 1; }
-.snake-dpad-left { grid-column: 1; grid-row: 2; }
-.snake-dpad-down { grid-column: 2; grid-row: 2; }
-.snake-dpad-right { grid-column: 3; grid-row: 2; }
-/* Máy có chuột/bàn phím VÀ màn hình rộng: không cần nút ảo.
-   Thêm điều kiện min-width để các bộ emulator WebKit báo sai `pointer: fine`
-   vẫn hiển thị D-pad — mobile thì luôn có nút bấm. */
-@media (pointer: fine) and (hover: hover) and (min-width: 900px) {
-  .snake-dpad { display: none; }
-}
-/* Chế độ chọn bằng người dùng thắng mọi media query ở trên.
-   Mặc định là cần vuốt nổi, nên D-pad ẩn cho cả mobile lẫn desktop. */
-.snake-root[data-control="stick"] .snake-dpad { display: none; }
-.snake-root[data-control="dpad"] .snake-dpad { display: grid; }
-/* Điện thoại ngang màn hình thấp: xếp thành 1 hàng cho khỏi tràn */
-@media (orientation: landscape) and (max-height: 520px) {
-  .snake-dpad { grid-template-columns: repeat(4, 44px); grid-template-rows: 44px; margin-top: 6px; }
-  .snake-dpad-btn { width: 44px; height: 44px; }
-  .snake-dpad-up, .snake-dpad-left, .snake-dpad-down, .snake-dpad-right { grid-column: auto; grid-row: auto; }
-}
-.snake-deco {
-  position: absolute;
-  width: clamp(56px, 17%, 84px);
-  height: auto;
-  pointer-events: none;
-  z-index: 0;
-}
-.snake-deco-tl { top: 8px; left: 8px; }
-.snake-deco-br { bottom: 8px; right: 8px; transform: rotate(8deg); }
-
-/* --- Overlay: sẵn sàng / tạm dừng / thua / hoàn thành --- */
-.snake-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: rgba(255, 251, 244, 0.62);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  border-radius: inherit;
-  z-index: 3;
-}
-.snake-overlay[hidden] { display: none; }
-.snake-ov-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-  max-width: 300px;
-  padding: 20px 24px;
-  border-radius: 20px;
-  background: var(--glass-bg);
-  border: 1px solid rgba(85, 70, 63, 0.14);
-  box-shadow: var(--shadow-card);
-  animation: snakePop 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
-.snake-ov-card[hidden] { display: none; }
-@keyframes snakePop {
-  0% { transform: scale(0.82); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
-}
-.snake-ov-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 5vw, 1.4rem);
-  color: var(--c-cocoa);
-  line-height: 1.35;
-}
-.snake-ov-body {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--c-cocoa-soft);
-  line-height: 1.55;
-}
-.snake-ov-heart {
-  width: 34px;
-  height: auto;
-  fill: url(#snakeWinHeart);
-  filter: drop-shadow(0 3px 6px rgba(217, 115, 133, 0.35));
-}
-.snake-ov-burst { width: 150px; height: auto; }
-
-.snake-footnote {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--c-cocoa-faint);
-  text-align: center;
-  line-height: 1.5;
-}
-
-/* --- Màn giới thiệu thử thách --- */
-.screen-snake-intro { padding-top: calc(env(safe-area-inset-top, 0px) + 60px); }
-.snake-intro-wrap {
+/* --- Màn giới thiệu --- */
+.heart-intro-wrap {
   margin: auto;
   width: 100%;
   max-width: min(clamp(300px, 90vw, 460px), calc((100dvh - 150px) * 0.86));
   animation: cardIn 0.6s ease both;
 }
-.snake-intro-card {
+.heart-intro-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1562,152 +1282,120 @@ html.is-resetting *::after {
   border: 1px solid rgba(85, 70, 63, 0.15);
   box-shadow: var(--shadow-card);
 }
-.snake-intro-art { width: min(62%, 210px); height: auto; }
-.snake-intro-title {
+.heart-intro-art { width: min(62%, 210px); height: auto; }
+.heart-intro-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(1.3rem, 5.6vw, 1.7rem);
   color: var(--c-cocoa);
   line-height: 1.3;
 }
-.snake-intro-body {
+.heart-intro-body {
   margin: 0;
   font-size: clamp(0.9rem, 3.6vw, 0.98rem);
   color: var(--c-cocoa-soft);
   line-height: 1.65;
 }
-.snake-goal {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.snake-goal-text {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--c-cocoa);
-  letter-spacing: 0.02em;
-}
-.snake-goal-hearts { display: flex; gap: 5px; }
-.goal-heart {
-  width: 19px;
-  height: auto;
-  color: #D97385;
-  filter: drop-shadow(0 2px 4px rgba(217, 115, 133, 0.30));
-}
-.snake-controls {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.snake-ctrl {
-  flex: 1 1 150px;
-  max-width: 200px;
+
+/* --- Màn countdown (thay thế toàn bộ trò chơi kéo thả) --- */
+.heart-countdown-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 11px 10px;
-  border-radius: 16px;
-  background: rgba(255, 251, 244, 0.7);
-  border: 1px dashed rgba(85, 70, 63, 0.22);
-}
-.kbd-row { display: flex; gap: 5px; }
-kbd {
-  font-family: var(--font-ui);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--c-cocoa);
-  background: #FFFBF4;
-  border: 1px solid rgba(85, 70, 63, 0.3);
-  border-bottom-width: 2.5px;
-  border-radius: 7px;
-  min-width: 24px;
-  padding: 3px 6px;
-  line-height: 1;
-}
-.snake-ctrl-touch svg { width: 40px; height: 40px; color: var(--c-cocoa-soft); }
-.snake-ctrl-note {
-  font-size: 0.72rem;
-  color: var(--c-cocoa-faint);
-  line-height: 1.45;
+  gap: 22px;
+  height: 100%;
+  width: 100%;
+  max-width: min(clamp(300px, 88vw, 430px), calc((100dvh - 236px) * 0.8));
+  margin: auto;
 }
 
-/* --- Dọc gọn / ngang điện thoại: giữ toàn bộ bản chơi trong khung nhìn --- */
-@media (orientation: landscape) and (max-height: 520px) {
-  .snake-root { max-width: min(clamp(280px, 60vw, 420px), calc((100dvh - 128px) * 0.8)); gap: 8px; }
-  .screen-snake { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); }
-  .snake-footnote { display: none; }
-}
-
-/* --- Giảm chuyển động: tắt pop, giữ trạng thái --- */
-@media (prefers-reduced-motion: reduce) {
-  .heart-slot.is-filled { animation: none; }
-  .snake-ov-card { animation: none; }
-}
-
-/* ============================================================
-   ULTIMATE — HOÀN THIỆN MƯỢT MÀM
-   1) Viên tim bay từ sân lên ô tiến trình HUD
-   2) Đếm ngược 3-2-1 trước khi chơi
-   3) Ánh sáng champagne theo con trỏ (desktop)
-   ============================================================ */
-.fly-heart {
-  position: fixed;
-  z-index: 60;
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  color: #EFA1AC;
-  pointer-events: none;
-  filter: drop-shadow(0 3px 8px rgba(217, 115, 133, 0.45));
-  transition: transform 0.6s cubic-bezier(0.5, -0.15, 0.6, 1), opacity 0.6s ease;
-  will-change: transform, opacity;
-}
-.fly-heart svg { width: 100%; height: 100%; display: block; }
-
-.snake-countdown {
+/* Container bọc trái tim + số đếm, số nằm giữa trái tim */
+.cd-heart-container {
   position: relative;
-  width: 58px;
-  height: 58px;
-  margin-top: 2px;
+  width: fit-content;
+  margin: 0 auto;
 }
-.snake-countdown::before {
+
+/* Trái tim lớn, xịn xò: phát sáng, đập nhịp mạnh */
+.cd-heart {
+  width: clamp(90px, 30vw, 190px);
+  height: auto;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 0 14px rgba(217, 115, 133, 0.55))
+          drop-shadow(0 0 28px rgba(217, 115, 133, 0.35));
+  will-change: transform, filter;
+}
+.cd-heart--beat {
+  animation: heartBeat 1.05s ease-in-out infinite;
+}
+@keyframes heartBeat {
+  0%   { transform: scale(1); filter: drop-shadow(0 0 14px rgba(217, 115, 133, 0.55)) drop-shadow(0 0 28px rgba(217, 115, 133, 0.35)); }
+  35%  { transform: scale(1.42); filter: drop-shadow(0 0 26px rgba(233, 140, 153, 0.8)) drop-shadow(0 0 52px rgba(233, 140, 153, 0.55)); }
+  70%  { transform: scale(1.05); filter: drop-shadow(0 0 18px rgba(217, 115, 133, 0.7)) drop-shadow(0 0 40px rgba(217, 115, 133, 0.45)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(217, 115, 133, 0.55)) drop-shadow(0 0 28px rgba(217, 115, 133, 0.35)); }
+}
+
+/* Ánh sáng xung quanh trái tim */
+.cd-heart-container::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -40%;
   border-radius: 50%;
-  border: 2px solid rgba(233, 184, 169, 0.5);
-  animation: cdRing 0.8s ease-out infinite;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(233, 184, 169, 0.35), transparent 70%);
+  opacity: 0;
+  animation: heartGlow 2.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: -1;
 }
-@keyframes cdRing {
-  0% { transform: scale(0.72); opacity: 0.9; }
-  100% { transform: scale(1.08); opacity: 0.15; }
+@keyframes heartGlow {
+  0%, 100% { transform: scale(0.85); opacity: 0.35; }
+  50% { transform: scale(1.15); opacity: 0.75; }
+}
+
+/* Số đếm ngược 3-2-1: nằm ngay giữa trái tim */
+.cd-numbers {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
 .cd-num {
   position: absolute;
   inset: 0;
-  display: flex;
+  display: none;           /* mặc định ẩn, chỉ hiển thị số hiện tại qua JS */
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.6rem;
-  color: var(--c-cocoa);
+  font-weight: 900;
+  font-size: clamp(2.2rem, 16vw, 5rem);
+  color: #fff;
+  text-shadow: 0 0 14px rgba(217, 115, 133, 0.8), 0 0 28px rgba(217, 115, 133, 0.5);
   opacity: 0;
-  animation: cdPop 0.8s ease both;
-  animation-delay: calc(var(--d) * 0.8s);
+  animation: cdPop 0.9s ease both;
+  will-change: transform, opacity;
+}
+.cd-num[data-active="1"] {
+  display: flex;
 }
 @keyframes cdPop {
-  0% { opacity: 0; transform: scale(0.5); }
-  22% { opacity: 1; transform: scale(1.12); }
-  70% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.86); }
+  0%   { opacity: 0; transform: scale(0.5) rotate(-8deg); }
+  25%  { opacity: 1; transform: scale(1.25) rotate(4deg); }
+  65%  { opacity: 1; transform: scale(1) rotate(-1deg); }
+  100% { opacity: 0; transform: scale(0.8) rotate(-6deg); }
 }
 
+.heart-countdown-note {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--c-cocoa-soft);
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* Chuột sáng theo con trỏ (dùng chung, giữ lại) */
 .cursor-glow {
   position: fixed;
   top: 0;
@@ -1723,7 +1411,30 @@ kbd {
   will-change: transform;
 }
 
+/* Dọc gọn / ngang điện thoại: giữ toàn bộ màn trong khung nhìn */
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen-heart-intro { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); }
+  .screen-heart { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); }
+}
+
+/* Giảm chuyển động: tắt pulse & pop, giữ trạng thái */
 @media (prefers-reduced-motion: reduce) {
-  .snake-countdown, .cursor-glow { display: none; }
-  .fly-heart { display: none; }
+  .cd-heart--beat { animation: none; }
+  .cd-num { animation: none; opacity: 1; transform: none; }
+  .cursor-glow { display: none; }
+}
+
+/* Nút bấm trên màn intro / countdown giữ kiểu btn-primary đã có sẵn */
+.heart-countdown-wrap .btn, .heart-intro-card .btn {
+  width: min(260px, 85vw);
+  margin-top: 4px;
+}
+
+/* Ẩn các class/game cũ đã xoá khỏi HTML (phòng tràn dư) */
+.heart-root, .heart-hud, .heart-slot, .heart-board, .heart-floating,
+.heart-instruction, .heart-overlay, .heart-ov-card, .heart-controls-picker,
+.heart-controls-opt, .heart-dpad, .heart-dpad-btn, .heart-joystick,
+.heart-joystick-ring, .heart-joystick-knob, .fly-heart,
+.heart-goal, .goal-heart, .heart-ctrl, kbd {
+  display: none !important;
 }

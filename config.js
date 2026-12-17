@@ -90,27 +90,12 @@ window.GIFT_CONFIG = {
     skipLabel: "Đọc rồi, đi tiếp nhé"
   },
 
-  /* ---------- 5. THỬ THÁCH CUỐI: SNAKE (bắt buộc để đến màn kết thúc) ---------- */
-  snake: {
-    introTitle: "Một thử thách nhỏ trước điều cuối cùng",
-    introBody: "Điều cuối cùng nằm sau một trò chơi nhỏ: điều khiển chú rắn pastel, thu thập đủ 5 trái tim là điều đặc biệt sẽ hiện ra. Chạm biên hay chạm thân là phải chơi lại — không sao, nhẹ nhàng thôi.",
-    goalText: "Mục tiêu:",
-    startLabel: "Bắt đầu thử thách",
-    hudTitle: "Thu thập 5 trái tim",
-    hint: "Không giới hạn thời gian.",
-    controlsKbd: "Trên máy tính: dùng WASD hoặc các phím mũi tên để đổi hướng",
-    controlsTouch: "Trên điện thoại: chạm và vuốt tại bất kỳ đâu trên sân; nếu lệch hướng, rắn tự chỉnh về hướng gần nhất. Có thể đổi sang 4 nút mũi tên bên dưới.",
-    controlsLabel: "Điều khiển:",
-    controlStick: "Cần vuốt",
-    controlDpad: "4 nút mũi tên",
-    ovReady: "Sẵn sàng…",
-    ovPaused: "Tạm dừng",
-    resumeLabel: "Chơi tiếp",
-    ovCrashTitle: "Thua rùii",
-    ovCrashBody: "Tiến trình tim quay về 0/5 — thử lại nha, lần này chắc chắn sẽ được.",
-    retryLabel: "Chơi lại từ đầu",
-    ovWinTitle: "Tuyệt vời — đủ 5/5!",
-    ovWinBody: "Điều cuối cùng đang mở ra…"
+  /* ---------- 5. THỬ THÁCH CUỐI: ĐẾM NGƯỢC 3S + TRÁI TIM (bắt buộc để đến màn kết thúc) ---------- */
+  heart: {
+    introTitle: "Một điều nhỏ trước điều cuối cùng",
+    introBody: "Điều cuối cùng đang chờ em sau màn này. Nhấn nút dưới đây để bắt đầu đếm ngược 3 giây — màn kết thúc sẽ tự mở ra ngay sau. Nhẹ nhàng, không cần chơi game gì cả.",
+    startLabel: "Bắt đầu đếm ngược",
+    countdownNote: "Màn kết thúc đang mở ra…",
   },
 
   /* ---------- 6. MÀN HÌNH KẾT THÚC ---------- */

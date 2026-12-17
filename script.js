@@ -193,7 +193,7 @@
      - Giám sát runtime có hysteresis, chỉ đổi giữa các màn hình.
      ============================================================ */
   const Perf = (function () {
-    // Nguồn chung cho MỌI canvas: hạt và Snake cùng dùng một giới hạn DPR.
+    // Nguồn chung cho MỌI canvas: hạt và HeartGame cùng dùng một giới hạn DPR.
     const DPR_CAP = { efficient: 1, balanced: 1.5, high: 2 };
     const signals = {
       cores: 0, memory: 0, gpu: '', webgl: false, dpr: 1,
@@ -338,7 +338,7 @@
       html.dataset.perf = profile;
       html.dataset.rt = rtLevel === 0 ? 'ok' : (rtLevel === -1 ? 'mid' : 'low');
       if (window.__qtParticles) window.__qtParticles.applyProfile(profile);
-      // Báo cho các canvas khác (Snake) đổi DPR ngay, không đợi resize cửa sổ.
+      // Báo cho các module khác (HeartGame) đổi DPR ngay, không đợi resize cửa sổ.
       try {
         window.dispatchEvent(new CustomEvent('qt-perf-change', { detail: { profile: profile } }));
       } catch (e) { }
@@ -480,7 +480,7 @@
       getManual: function () { return manual; }
     };
   })();
-  // snake.js load trước script.js nhưng chỉ resize lúc mount → lấy được cap ở đây.
+  // heart.js load trước script.js nhưng chỉ resize lúc mount → lấy được cap ở đây.
   window.Perf = Perf;
 
   /* ============================================================
@@ -502,10 +502,10 @@
       'paper': 'assets/audio/paper.mp3',
       'ending-chime': 'assets/audio/ending-chime.mp3',
       'heart-collect': 'assets/audio/heart-collect.mp3',
-      'snake-complete': 'assets/audio/snake-complete.mp3'
+      'heart-complete': 'assets/audio/heart-complete.mp3'
     };
-    const GAIN = { 'gift-shake': 0.5, 'gift-open': 0.5, 'sparkle': 0.38, 'envelope-open': 0.5, 'paper': 0.45, 'ending-chime': 0.5, 'heart-collect': 0.5, 'snake-complete': 0.55 };
-    const MIN_GAP = { 'gift-shake': 250, 'gift-open': 300, 'sparkle': 150, 'envelope-open': 250, 'paper': 250, 'ending-chime': 500, 'heart-collect': 120, 'snake-complete': 900 };
+    const GAIN = { 'gift-shake': 0.5, 'gift-open': 0.5, 'sparkle': 0.38, 'envelope-open': 0.5, 'paper': 0.45, 'ending-chime': 0.5, 'heart-collect': 0.5, 'heart-complete': 0.55 };
+    const MIN_GAP = { 'gift-shake': 250, 'gift-open': 300, 'sparkle': 150, 'envelope-open': 250, 'paper': 250, 'ending-chime': 500, 'heart-collect': 120, 'heart-complete': 900 };
     const MAX_ACTIVE = 4;
 
     let ctx = null, master = null, unlocked = false;
@@ -687,7 +687,7 @@
           hitModal(when, [210, 330, 520], g * 0.5, 0.035, 0, true);
           bellTone(when + 0.025, 1318.51, g * 0.5, 0.3, 0.05);
           bellTone(when + 0.11, 1567.98, g * 0.3, 0.22, -0.05);
-        } else if (name === 'snake-complete') {
+        } else if (name === 'heart-complete') {
           [[1046.5, 0.0, -0.2], [1318.51, 0.13, 0.25], [1567.98, 0.26, 0.1]]
             .forEach(function (nt) { bellTone(when + nt[1], nt[0], g * 0.4, 0.8, nt[2]); });
           bellTone(when + 0.44, 2093.0, g * 0.42, 1.3, 0);
@@ -1063,21 +1063,21 @@
 
   /* ============================================================
      HÀNH TRÌNH QUÀ TẶNG (mục IV) — máy trạng thái tuyến tính:
-     landing → opening → card → letter (+notes) → snake-intro → snake
+     landing → opening → card → letter (+notes) → heart-intro → heart
      → ending → farewell
-     (Snake là minigame BẮT BUỘC: ending chỉ mở khi thắng đủ 5/5 tim.
+     (HeartGame là thử thách BẮT BUỘC: ending chỉ mở khi thắng đủ 5/5 tim.
      Gate được kiểm soát tập trung trong goto()/enterEnding(), không
      dựa vào việc ẩn/hiện nút.)
      ============================================================ */
   const Journey = (function () {
-    const SnakeGame = window.SnakeGame || null;
+    const HeartGame = window.HeartGame || null;
     const screens = {};
     $$('.screen').forEach(function (s) { screens[s.dataset.screen] = s; });
     const stage = $('.gift-stage');
     const envStage = $('#env-stage');
     let current = 'landing';
     let phase = 'landing';
-    let snakeDone = false;   // chỉ Snake hoàn thành mới đặt được
+    let heartsDone = false;   // chỉ HeartGame hoàn thành mới đặt được
     let endingEntered = false; // chống kích hoạt ending nhiều lần
     const timers = new Set();
 
@@ -1110,17 +1110,17 @@
     }
 
     function goto(name) {
-      // GATE tập trung: chỉ vào 'ending' khi đã thắng Snake (5/5).
+      // GATE tập trung: chỉ vào 'ending' khi đã thắng HeartGame (5/5).
       // Mọi đường chuyển màn hình thông thường đều đi qua đây.
-      if (name === 'ending' && !snakeDone) return;
-      // rời màn snake: dừng vòng lặp game (không tốn tài nguyên)
-      if (current === 'snake' && SnakeGame) SnakeGame.stop();
+      if (name === 'ending' && !heartsDone) return;
+      // rời màn heart: dừng vòng lặp game (không tốn tài nguyên)
+      if (current === 'heart' && HeartGame) HeartGame.stop();
       phase = name; show(name);
     }
 
-    /* --- VÀO MÀN KẾT THÚC: chỉ mở khi đã thắng Snake, chống mở lặp --- */
+    /* --- VÀO MÀN KẾT THÚC: chỉ mở khi đã thắng HeartGame, chống mở lặp --- */
     function enterEnding() {
-      if (!snakeDone || endingEntered) return;
+      if (!heartsDone || endingEntered) return;
       endingEntered = true;
       goto('ending');
       Particles.startAmbient('ending');
@@ -1270,9 +1270,9 @@
       $('#notes-block').hidden = true;
       $('#btn-open-gift').disabled = false;
       // đặt lại minigame: thu hồi khóa ending, dừng vòng lặp game
-      snakeDone = false;
+      heartsDone = false;
       endingEntered = false;
-      if (SnakeGame) SnakeGame.stop();
+      if (HeartGame) HeartGame.stop();
       phase = 'landing';
       show('landing');
       // stopMonitor() đã dừng hẳn vòng RAF ở màn farewell. Khi xem lại từ đầu
@@ -1295,33 +1295,28 @@
       if (envStage) envStage.addEventListener('click', function (e) {
         if (e.target.closest('.envelope')) openLetter();
       });
-      /* Nút "đi tiếp" dẫn tới màn giới thiệu thử thách cuối (Snake — bắt buộc) */
+      /* Nút "đi tiếp" dẫn tới màn giới thiệu thử thách cuối (HeartGame — bắt buộc) */
       $('#btn-finish').addEventListener('click', function () {
         AudioMan.play('paper');
-        goto('snake-intro');
+        goto('heart-intro');
       });
-      $('#btn-snake-start').addEventListener('click', function () {
-        if (!SnakeGame) return;
+      /* Nút "bắt đầu": vào màn đếm ngược và bắt đầu đếm ngược 3s */
+      $('#heart-btn-start').addEventListener('click', function () {
+        if (!HeartGame) return;
         AudioMan.unlock();
         buzz(10);
-        goto('snake');
-        SnakeGame.begin();
+        goto('heart');
+        HeartGame.begin();
       });
-      /* Mount minigame một lần — hoàn thành 5/5 mới mở khóa màn kết thúc */
-      const snakeRoot = $('#snake-root');
-      if (snakeRoot && SnakeGame) {
-        SnakeGame.mount(snakeRoot, {
-          onCollect: function (n) {
-            AudioMan.play('heart-collect');
-            buzz(12);
-            void n;
-          },
-          onCrash: function () { buzz(26); },
+      /* Mount màn countdown một lần — khi hết giờ mới mở màn kết thúc */
+      const heartRoot = $('#screen-heart');
+      if (heartRoot && HeartGame) {
+        HeartGame.mount(heartRoot, {
           onWin: function () {
-            if (snakeDone) return;          // chống kích hoạt trùng lặp
-            snakeDone = true;
-            AudioMan.play('snake-complete', { delay: 0.05 });
-            // để hiệu ứng 5/5 + thông điệp chúc mừng chạy xong tự nhiên rồi chuyển cảnh
+            if (heartsDone) return;          // chống kích hoạt trùng lặp
+            heartsDone = true;
+            AudioMan.play('heart-complete', { delay: 0.05 });
+            // để hiệu ứng số cuối cùng chạy xong rồi chuyển cảnh
             after(1500, enterEnding);
           }
         });
